@@ -370,4 +370,47 @@ class XiaoHongShuVideo(object):
         async with async_playwright() as playwright:
             await self.upload(playwright)
 
+    async def upload_image_post(self, playwright: Playwright) -> None:
+        browser = await launch_chromium_with_codecs(playwright, headless=False, executable_path=self.local_executable_path)
+        context = await browser.new_context(
+            viewport={"width": 1600, "height": 900},
+            storage_state=f"{self.account_file}",
+            permissions=[],
+            geolocation=None,
+            locale='zh-CN',
+            timezone_id='Asia/Shanghai'
+        )
+        context = await set_init_script(context)
+        page = await context.new_page()
+
+        await page.goto("https://creator.xiaohongshu.com/publish/publish?from=homepage&target=note")
+        await page.wait_for_timeout(1500)
+
+        await page.locator("input[type='file']").first.set_input_files(self.file_path)
+        xiaohongshu_logger.info('[+] 小红书图文素材上传完成')
+
+        try:
+            await page.locator('input.d-text').first.fill(self.title[:20])
+        except Exception:
+            await page.locator('textarea').first.fill(self.title[:20])
+
+        try:
+            content = " ".join([f"#{tag}" for tag in (self.tags or [])])
+            await page.locator('textarea').first.fill((self.title + " " + content).strip())
+        except Exception:
+            pass
+
+        await page.wait_for_timeout(1500)
+        try:
+            await page.get_by_role('button', name="发布", exact=True).click()
+        except Exception:
+            pass
+
+        await context.storage_state(path=self.account_file)
+        await context.close()
+        await browser.close()
+
+    async def main_image_post(self):
+        async with async_playwright() as playwright:
+            await self.upload_image_post(playwright)
 

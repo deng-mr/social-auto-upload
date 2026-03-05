@@ -51,6 +51,14 @@ def post_video_DouYin(title,files,tags,account_file,category=TencentZoneTypes.LI
             asyncio.run(app.main(), debug=False)
 
 
+def post_image_DouYin(title, files, tags, account_file):
+    account_file = [Path(BASE_DIR / "cookiesFile" / file) for file in account_file]
+    files = [str(Path(BASE_DIR / "videoFile" / file)) for file in files]
+    for cookie in account_file:
+        app = DouYinVideo(title, files, tags, 0, cookie)
+        asyncio.run(app.main_image_post(), debug=False)
+
+
 def post_video_ks(title,files,tags,account_file,category=TencentZoneTypes.LIFESTYLE.value,enableTimer=False,videos_per_day = 1, daily_times=None,start_days = 0, cover_path: str | None = None):
     # 生成文件的完整路径
     account_file = [Path(BASE_DIR / "cookiesFile" / file) for file in account_file]
@@ -88,6 +96,14 @@ def post_video_xhs(title,files,tags,account_file,category=TencentZoneTypes.LIFES
             thumb = str(Path(BASE_DIR / "videoFile" / cover_path)) if cover_path else None
             app = XiaoHongShuVideo(title, file, tags, publish_datetimes, cookie, thumbnail_path=thumb)
             asyncio.run(app.main(), debug=False)
+
+
+def post_image_xhs(title, files, tags, account_file):
+    account_file = [Path(BASE_DIR / "cookiesFile" / file) for file in account_file]
+    files = [str(Path(BASE_DIR / "videoFile" / file)) for file in files]
+    for cookie in account_file:
+        app = XiaoHongShuVideo(title, files, tags, 0, cookie)
+        asyncio.run(app.main_image_post(), debug=False)
 
 
 def post_video_bilibili(title, files, tags, account_file, category=None, enableTimer=False, videos_per_day=1, daily_times=None, start_days=0,

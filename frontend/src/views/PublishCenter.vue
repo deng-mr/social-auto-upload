@@ -36,6 +36,8 @@
             :upload-action="`${apiBaseUrl}/upload`"
             :auth-headers="authHeaders"
             :materials="materials"
+            :file-accept="getTabFileAccept(tab)"
+            :section-title="getTabUploadTitle(tab)"
             @remove-file="(index) => removeFile(tab, index)"
             @upload-success="(response, file) => handleUploadSuccess(response, file, tab)"
             @material-selected="(materials) => handleMaterialSelected(materials, tab)"
@@ -330,6 +332,11 @@ const platformNames = {
   5: 'B站'
 }
 
+const imagePostPlatforms = new Set([1, 3])
+const isImagePostPlatform = (platformKey) => imagePostPlatforms.has(platformKey)
+const getTabFileAccept = (tab) => isImagePostPlatform(tab.selectedPlatform) ? 'image/*' : 'video/*'
+const getTabUploadTitle = (tab) => isImagePostPlatform(tab.selectedPlatform) ? '图文素材' : '视频'
+
 // 批量发布相关状态
 const batchPublishing = ref(false)
 // 初始化时快速获取账号列表（不触发验证）
@@ -610,6 +617,7 @@ const confirmPublish = async (tab) => {
     // 构造发布数据，符合后端API格式
     const publishData = {
       type: tab.selectedPlatform,
+      mediaType: isImagePostPlatform(tab.selectedPlatform) ? 'image' : 'video',
       title: tab.title,
       tags: tab.selectedTopics, // 不带#号的话题列表
       fileList: tab.fileList.map(file => file.path), // 只发送文件路径
@@ -681,12 +689,12 @@ const confirmPublish = async (tab) => {
   })
 }
 
-// 批量发布前置校验：每个 tab 必须至少上传一个视频且选择了账号
+// 批量发布前置校验：每个 tab 必须至少上传一个素材且选择了账号
 const preflightBatchValidation = () => {
   const invalids = []
   tabs.forEach(tab => {
     const errs = []
-    if (!tab.fileList || tab.fileList.length === 0) errs.push('未上传视频')
+    if (!tab.fileList || tab.fileList.length === 0) errs.push(isImagePostPlatform(tab.selectedPlatform) ? '未上传图文素材' : '未上传视频')
     if (!tab.selectedAccounts || tab.selectedAccounts.length === 0) errs.push('未选择账号')
     if (errs.length) invalids.push({ tab, message: `${tab.label}: ${errs.join('、')}` })
   })
@@ -697,7 +705,7 @@ const preflightBatchValidation = () => {
 const batchPublish = async () => {
   if (batchPublishing.value) return
 
-  // 先做所有 Tab 的最小校验（仅检查视频与账号）
+  // 先做所有 Tab 的最小校验（仅检查素材与账号）
   const invalids = preflightBatchValidation()
   if (invalids.length > 0) {
     // 聚合展示错误，并定位到第一个有问题的 Tab
@@ -710,7 +718,7 @@ const batchPublish = async () => {
         { confirmButtonText: '好的' }
       )
     } catch (e) { /* 用户关闭弹窗 */ }
-    ElMessage.error('存在未准备完成的发布项：请为每个发布项上传视频并选择账号')
+    ElMessage.error('存在未准备完成的发布项：请为每个发布项上传素材并选择账号')
     return
   }
 

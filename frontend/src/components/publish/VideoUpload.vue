@@ -1,6 +1,6 @@
 <template>
   <div class="upload-section">
-    <h3>视频</h3>
+    <h3>{{ sectionTitle }}</h3>
     <div class="upload-options">
       <el-upload
         class="video-inline-upload"
@@ -9,13 +9,13 @@
         :auto-upload="true"
         :show-file-list="false"
         multiple
-        accept="video/*"
+        :accept="fileAccept"
         :on-success="handleUploadSuccess"
         :on-error="handleUploadError"
       >
         <el-button type="primary" class="option-btn">
           <el-icon><Upload /></el-icon>
-          本地上传视频
+          本地上传{{ uploadLabel }}
         </el-button>
       </el-upload>
 
@@ -47,14 +47,14 @@
       class="material-library-dialog"
     >
       <div class="material-library-content">
-        <div v-if="videoMaterials.length === 0" class="empty-video-materials">
-          <el-empty description="暂无视频文件" />
-          <p class="empty-tip">素材库中没有找到视频文件，请先上传视频文件到素材库</p>
+        <div v-if="filteredMaterials.length === 0" class="empty-video-materials">
+          <el-empty :description="`暂无${uploadLabel}文件`" />
+          <p class="empty-tip">素材库中没有找到{{ uploadLabel }}文件，请先上传{{ uploadLabel }}文件到素材库</p>
         </div>
         <el-checkbox-group v-else v-model="selectedMaterials">
           <div class="material-list">
             <div
-              v-for="material in videoMaterials"
+              v-for="material in filteredMaterials"
               :key="material.id"
               class="material-item"
             >
@@ -104,6 +104,14 @@ const props = defineProps({
   materials: {
     type: Array,
     default: () => []
+  },
+  fileAccept: {
+    type: String,
+    default: 'video/*'
+  },
+  sectionTitle: {
+    type: String,
+    default: '视频'
   }
 })
 
@@ -111,12 +119,20 @@ const emit = defineEmits(['show-upload-options', 'remove-file', 'upload-success'
 
 const appStore = useAppStore()
 
-// 过滤出视频文件
-const videoMaterials = computed(() => {
+const uploadLabel = computed(() => props.fileAccept.includes('image') && !props.fileAccept.includes('video') ? '图片' : '素材')
+
+// 根据上传模式过滤素材
+const filteredMaterials = computed(() => {
   const videoExtensions = ['.mp4', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.webm', '.m4v']
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
+  const needVideo = props.fileAccept.includes('video')
+  const needImage = props.fileAccept.includes('image')
+
   return props.materials.filter(material => {
     const filename = material.filename.toLowerCase()
-    return videoExtensions.some(ext => filename.endsWith(ext))
+    const isVideo = videoExtensions.some(ext => filename.endsWith(ext))
+    const isImage = imageExtensions.some(ext => filename.endsWith(ext))
+    return (needVideo && isVideo) || (needImage && isImage)
   })
 })
 
@@ -151,7 +167,6 @@ const selectMaterialLibrary = async () => {
 const handleUploadSuccess = (response, file) => {
   if (response.code === 200) {
     emit('upload-success', response, file)
-    localUploadVisible.value = false
     ElMessage.success('文件上传成功')
   } else {
     ElMessage.error(response.msg || '上传失败')

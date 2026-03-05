@@ -13,10 +13,12 @@ import { validateTitle, validateTopics, validateSingleTopic } from './platformCo
 export function validatePublishForm(formData) {
   const errors = {}
   let isValid = true
+  const imagePostPlatforms = new Set([1, 3])
+  const isImagePost = imagePostPlatforms.has(formData.selectedPlatform)
 
   // 验证文件列表
   if (!formData.fileList || formData.fileList.length === 0) {
-    errors.fileList = '请先上传视频文件'
+    errors.fileList = isImagePost ? '请先上传图文素材' : '请先上传视频文件'
     isValid = false
   }
 
@@ -95,7 +97,9 @@ export function validateField(fieldName, value, context = {}) {
     
     case 'fileList':
       if (!value || value.length === 0) {
-        return { valid: false, message: '请先上传视频文件' }
+        const imagePostPlatforms = new Set([1, 3])
+        const isImagePost = imagePostPlatforms.has(context.platformKey)
+        return { valid: false, message: isImagePost ? '请先上传图文素材' : '请先上传视频文件' }
       }
       return { valid: true, message: '' }
     
@@ -174,7 +178,7 @@ export function getFieldValidationRules(fieldName, context = {}) {
       return {
         required: true,
         minCount: 1,
-        message: '请至少上传一个视频文件'
+        message: '请至少上传一个素材文件'
       }
     
     case 'platform':
