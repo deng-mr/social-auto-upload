@@ -11,7 +11,7 @@ from myUtils.auth import check_cookie
 from flask import Flask, request, jsonify, Response, render_template, send_from_directory
 from conf import BASE_DIR
 from myUtils.login import get_tencent_cookie, douyin_cookie_gen, get_ks_cookie, xiaohongshu_cookie_gen, bilibili_cookie_gen
-from myUtils.postVideo import post_video_tencent, post_video_DouYin, post_video_ks, post_video_xhs
+from myUtils.postVideo import post_video_tencent, post_video_DouYin, post_video_ks, post_video_xhs, post_image_DouYin, post_image_xhs
 from myUtils.postVideo import post_video_bilibili
 from utils.base_social_media import launch_chromium_with_codecs, set_init_script
 from playwright.async_api import async_playwright
@@ -494,6 +494,7 @@ def postVideo():
     file_list = data.get('fileList', [])
     account_list = data.get('accountList', [])
     type = data.get('type')
+    media_type = data.get('mediaType', 'video')
     title = data.get('title')
     tags = data.get('tags')
     category = data.get('category')
@@ -514,14 +515,20 @@ def postVideo():
     print("Account List:", account_list)
     match type:
         case 1:
-            post_video_xhs(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
-                               start_days, cover_path=cover_path)
+            if media_type == 'image':
+                post_image_xhs(title, file_list, tags, account_list)
+            else:
+                post_video_xhs(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
+                                   start_days, cover_path=cover_path)
         case 2:
             post_video_tencent(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
                                start_days, cover_path=cover_path)
         case 3:
-            post_video_DouYin(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
-                      start_days, cover_path=cover_path)
+            if media_type == 'image':
+                post_image_DouYin(title, file_list, tags, account_list)
+            else:
+                post_video_DouYin(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
+                          start_days, cover_path=cover_path)
         case 4:
             post_video_ks(title, file_list, tags, account_list, category, enableTimer, videos_per_day, daily_times,
                       start_days, cover_path=cover_path)

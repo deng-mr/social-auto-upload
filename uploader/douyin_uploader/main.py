@@ -230,4 +230,50 @@ class DouYinVideo(object):
         async with async_playwright() as playwright:
             await self.upload(playwright)
 
+    async def upload_image_post(self, playwright: Playwright) -> None:
+        browser = await launch_chromium_with_codecs(playwright, headless=False, executable_path=self.local_executable_path)
+        context = await browser.new_context(
+            storage_state=f"{self.account_file}",
+            permissions=[],
+            geolocation=None,
+            locale='zh-CN',
+            timezone_id='Asia/Shanghai'
+        )
+        context = await set_init_script(context)
+        page = await context.new_page()
+
+        await page.goto("https://creator.douyin.com/creator-micro/content/post?enter_from=publish_page")
+        await page.wait_for_timeout(1500)
+
+        try:
+            await page.get_by_text("图文", exact=False).first.click()
+        except Exception:
+            pass
+
+        input_selector = "input[type=file]"
+        await page.locator(input_selector).first.set_input_files(self.file_path)
+        douyin_logger.info('[+] 抖音图文素材上传完成')
+
+        await page.locator("div[class^='container-'] input[type=text]").first.fill(self.title[:30])
+        css_selector = ".zone-container"
+        for _, tag in enumerate(self.tags or [], start=1):
+            await page.type(css_selector, "#" + tag)
+            await page.press(css_selector, "Space")
+            await asyncio.sleep(0.2)
+
+        await page.wait_for_timeout(1500)
+        try:
+            publish_button = page.get_by_role('button', name="发布", exact=True)
+            if await publish_button.count():
+                await publish_button.click()
+        except Exception:
+            pass
+
+        await context.storage_state(path=self.account_file)
+        await context.close()
+        await browser.close()
+
+    async def main_image_post(self):
+        async with async_playwright() as playwright:
+            await self.upload_image_post(playwright)
 
